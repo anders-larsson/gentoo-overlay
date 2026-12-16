@@ -1,0 +1,180 @@
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+EAPI=8
+
+CRATES="
+	aead@0.6.1
+	aes-gcm@0.11.1
+	aes@0.9.4
+	aho-corasick@1.1.5
+	anstream@1.0.1
+	anstyle-parse@1.0.1
+	anstyle-query@1.1.6
+	anstyle-wincon@3.0.12
+	anstyle@1.0.15
+	anyhow@1.0.105
+	autocfg@1.5.2
+	base16ct@1.0.0
+	base64@0.23.1
+	base64ct@1.8.3
+	bitflags@2.13.2
+	block-buffer@0.12.2
+	bytes@1.12.2
+	cc@1.14.0
+	cfg-if@1.0.5
+	chacha20@0.10.2
+	cipher@0.5.2
+	cmov@0.5.4
+	colorchoice@1.0.6
+	const-oid@0.10.3
+	cpubits@0.1.1
+	cpufeatures@0.3.2
+	crypto-bigint@0.7.12
+	crypto-common@0.2.2
+	crypto-primes@0.7.2
+	ctr@0.10.1
+	ctutils@0.4.9
+	curve25519-dalek-derive@0.1.1
+	curve25519-dalek@5.1.0
+	der@0.8.3
+	deranged@0.5.9
+	des@0.9.0
+	digest@0.11.3
+	doctest-file@1.1.1
+	ecdsa@0.17.1
+	ed25519-dalek@3.0.0
+	ed25519@3.0.0
+	elliptic-curve@0.14.3
+	env_filter@2.1.0
+	env_logger@0.11.13
+	ff@0.14.0
+	fiat-crypto@0.3.0
+	find-msvc-tools@0.1.18
+	foreign-types-shared@0.1.1
+	foreign-types@0.3.2
+	getrandom@0.4.4
+	ghash@0.6.0
+	group@0.14.0
+	hmac@0.13.0
+	hostname@0.4.2
+	hybrid-array@0.4.16
+	inout@0.2.6
+	interprocess@2.4.11
+	is_terminal_polyfill@1.70.2
+	jiff-core@1.1.1
+	jiff-static@1.1.1
+	jiff@1.1.1
+	keccak@0.2.3
+	libc@0.2.191
+	log@0.4.35
+	memchr@2.8.4
+	ml-dsa@0.1.3
+	module-lattice@0.2.7
+	num-conv@0.2.2
+	num-traits@0.2.19
+	num_threads@0.1.8
+	once_cell@1.21.4
+	once_cell_polyfill@1.70.2
+	openssl-macros@0.1.2
+	openssl-sys@0.9.118
+	openssl@0.10.82
+	p256@0.14.0
+	p384@0.14.0
+	p521@0.14.1
+	pam-bindings@0.4.0
+	pem-rfc7468@1.0.0
+	pkcs8@0.11.0
+	pkg-config@0.3.34
+	poly1305@0.9.1
+	polyval@0.7.3
+	portable-atomic-util@0.2.8
+	portable-atomic@1.15.0
+	powerfmt@0.2.1
+	primefield@0.14.0
+	primeorder@0.14.0
+	proc-macro2@1.0.107
+	quote@1.0.47
+	r-efi@7.2.0
+	rand_core@0.10.1
+	recvmsg@1.0.0
+	regex-automata@0.4.19
+	regex-syntax@0.8.12
+	regex@1.13.2
+	rfc6979@0.6.0
+	rsa@0.10.0
+	rustc_version@0.4.1
+	sec1@0.8.1
+	semver@1.0.28
+	serde@1.0.230
+	serde_core@1.0.230
+	serde_derive@1.0.230
+	serdect@0.4.3
+	sha2@0.11.3
+	shake@0.1.0
+	shlex@2.0.1
+	signature@3.0.0
+	spki@0.8.1
+	sponge-cursor@0.1.0
+	ssh-agent-client-rs@1.1.6
+	ssh-cipher@0.4.0
+	ssh-derive@0.4.1
+	ssh-encoding@0.4.1
+	ssh-key@0.7.0
+	subtle@2.6.1
+	syn@2.0.119
+	syn@3.0.10
+	syslog@7.0.0
+	thiserror-impl@2.0.21
+	thiserror@2.0.21
+	time-core@0.1.9
+	time-macros@0.2.32
+	time@0.3.55
+	typenum@1.20.1
+	unicode-ident@1.0.27
+	universal-hash@0.6.1
+	utf8parse@0.2.2
+	uzers@0.12.2
+	vcpkg@0.2.15
+	widestring@1.2.1
+	windows-link@0.101.0
+	windows-link@0.2.1
+	windows-sys@0.101.0
+	windows-sys@0.61.2
+	wnaf@0.14.1
+	zeroize@1.9.2
+"
+
+inherit cargo pam
+
+DESCRIPTION="A PAM module that authenticates using the ssh-agent"
+HOMEPAGE="https://github.com/nresare/pam-ssh-agent"
+SRC_URI="
+	https://github.com/nresare/pam-ssh-agent/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
+	${CARGO_CRATE_URIS}
+"
+
+LICENSE="|| ( Apache-2.0 MIT )"
+LICENSE+=" 0BSD Apache-2.0 BSD MIT Unicode-3.0"
+SLOT="0"
+KEYWORDS="~amd64 ~arm64"
+IUSE="native-crypto"
+
+RDEPENDS="
+	dev-libs/openssl:=
+"
+
+src_configure() {
+	export OPENSSL_NO_VENDOR=1
+
+	local myfeatures=(
+		$(usev native-crypto)
+	)
+
+	cargo_src_configure --no-default-features
+}
+
+src_install() {
+	dodoc README.md
+	newpammod target/release/libpam_ssh_agent.so pam_ssh_agent.so
+}
